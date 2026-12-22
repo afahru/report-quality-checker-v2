@@ -1,0 +1,20 @@
+# Dependencies (proyek ini tidak memakai dependensi)
+node_modules/
+
+# File ekspor lokal — jangan pernah di-commit
+DRAFT-NOT-READY_*
+READY_*
+exports/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Log dan file sementara
+*.log
+tmp/
+.env
+.env.*

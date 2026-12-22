@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Report Quality Checker v2 — lokal &amp; offline</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/core.js" defer></script>
+  <script src="js/examples.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Lewati ke konten utama</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <h1>Report Quality Checker <span class="ver">v2</span></h1>
+      <p class="tagline">Periksa kualitas draf laporan bug bounty <strong>sebelum</strong> Anda mengirimnya. Semua pemeriksaan berjalan di browser Anda.</p>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="privacy-banner" role="note" aria-label="Peringatan privasi">
+      <p><strong>Lokal &amp; offline.</strong> Aplikasi ini tidak mengirim apa pun ke mana pun: tidak ke HackerOne, tidak ke target, tidak ke server mana pun (CSP <code>connect-src 'none'</code>). Data hanya ada di memori tab ini dan hilang saat halaman ditutup atau dimuat ulang.</p>
+      <p><strong>Gunakan hanya data sintetis atau yang sudah diredaksi.</strong> Jangan menempelkan secret, token, kredensial, atau data pelanggan/pengguna yang asli.</p>
+    </div>
+
+    <div class="toolbar" role="toolbar" aria-label="Contoh dan penghapusan data">
+      <button type="button" class="btn btn-secondary" id="load-good">Muat contoh SINTETIS: baik (lulus)</button>
+      <button type="button" class="btn btn-secondary" id="load-bad">Muat contoh SINTETIS: buruk (gagal)</button>
+      <button type="button" class="btn btn-danger" id="wipe">Hapus semua data</button>
+      <span class="toolbar-note" id="loaded-label" aria-live="polite"></span>
+    </div>
+  </div>
+
+  <div class="wrap layout">
+    <main id="main" class="main" tabindex="-1">
+
+      <section class="card" id="sec-meta" aria-labelledby="h-meta">
+        <h2 id="h-meta"><span class="step">0</span> Draf laporan</h2>
+        <div class="field">
+          <label for="title">Judul laporan</label>
+          <input type="text" id="title" autocomplete="off" spellcheck="true" maxlength="300">
+        </div>
+        <div class="field">
+          <label for="draft">Isi draf (Markdown/teks)</label>
+          <textarea id="draft" rows="12" autocomplete="off" spellcheck="true" aria-describedby="draft-help"></textarea>
+          <p class="help" id="draft-help">Teks ini hanya diproses di browser. Judul, draf, semua jawaban gate, dan pernyataan kebaruan dipindai untuk bahasa spekulatif dan data sensitif.</p>
+        </div>
+      </section>
+
+      <section class="card" id="sec-gate" aria-labelledby="h-gate">
+        <h2 id="h-gate"><span class="step">1</span> Evidence gate — 7 pertanyaan</h2>
+        <p class="help">Setiap pertanyaan wajib punya jawaban/bukti yang substantif (min. <span id="min-answer"></span> karakter) <strong>dan</strong> status <em>Lulus</em>. Jawaban kosong, placeholder, atau status <em>Gagal</em> menjadi blocker.</p>
+        <ol class="gate-list" id="gate-list"></ol>
+      </section>
+
+      <section class="card" id="sec-speculative" aria-labelledby="h-spec">
+        <h2 id="h-spec"><span class="step">2</span> Bahasa spekulatif (EN + ID)</h2>
+        <p class="help">Aturan: setiap istilah spekulatif (mis. <em>maybe, could, potentially, in theory</em> / <em>mungkin, berpotensi, seharusnya, secara teori</em>) adalah blocker. Tulis ulang menjadi fakta yang Anda amati.</p>
+        <div id="spec-result" aria-live="off"></div>
+      </section>
+
+      <section class="card" id="sec-severity" aria-labelledby="h-sev">
+        <h2 id="h-sev"><span class="step">3</span> Severity vs dampak</h2>
+        <div class="grid-3">
+          <div class="field">
+            <label for="sev-claimed">Severity yang diklaim</label>
+            <select id="sev-claimed"></select>
+          </div>
+          <div class="field">
+            <label for="sev-scope">Siapa yang terdampak (terbukti)</label>
+            <select id="sev-scope"></select>
+          </div>
+          <div class="field">
+            <label for="sev-type">Jenis dampak (terbukti)</label>
+            <select id="sev-type"></select>
+          </div>
+        </div>
+        <div id="sev-result" class="result-box"></div>
+        <details class="matrix">
+          <summary>Lihat matriks severity yang dipakai</summary>
+          <div class="table-scroll">
+            <table id="sev-matrix">
+              <caption>Rentang severity yang dapat dipertahankan per jenis dampak (baris) dan cakupan korban (kolom)</caption>
+            </table>
+          </div>
+        </details>
+      </section>
+
+      <section class="card" id="sec-duplicate" aria-labelledby="h-dup">
+        <h2 id="h-dup"><span class="step">4</span> Risiko duplikat</h2>
+        <fieldset>
+          <legend>Checklist (semua wajib dicentang)</legend>
+          <ul class="check-list" id="dup-list"></ul>
+        </fieldset>
+        <div class="field">
+          <label for="dup-risk">Penilaian risiko duplikat</label>
+          <select id="dup-risk"></select>
+        </div>
+        <div class="field">
+          <label for="dup-novelty">Pernyataan kebaruan (apa yang membuat laporan ini bukan duplikat?)</label>
+          <textarea id="dup-novelty" rows="3" autocomplete="off" aria-describedby="novelty-help"></textarea>
+          <p class="help" id="novelty-help">Minimal <span id="min-novelty"></span> karakter.</p>
+        </div>
+      </section>
+
+      <section class="card" id="sec-redaction" aria-labelledby="h-red">
+        <h2 id="h-red"><span class="step">5</span> Pemindaian redaksi (secret / PII)</h2>
+        <p class="help">Mendeteksi bearer token, JWT, API key (termasuk gaya AWS), password/secret, cookie/session id, private key, email, nomor telepon, nomor kartu, dan NIK. Temuan selalu ditampilkan tersamar.</p>
+        <div id="red-result"></div>
+      </section>
+
+      <section class="card" id="sec-export" aria-labelledby="h-exp">
+        <h2 id="h-exp"><span class="step">6</span> Ekspor (unduhan file lokal)</h2>
+        <p class="help">Ekspor hanya membuat file di komputer Anda. Selama masih ada blocker, setiap ekspor diberi tanda <strong>DRAFT-NOT-READY</strong> pada nama file dan header isi.</p>
+        <div class="export-buttons">
+          <button type="button" class="btn btn-export" data-format="md">Ekspor .md</button>
+          <button type="button" class="btn btn-export" data-format="txt">Ekspor .txt</button>
+          <button type="button" class="btn btn-export" data-format="json">Ekspor .json</button>
+          <button type="button" class="btn btn-secondary" id="preview-btn" aria-controls="export-preview">Pratinjau ekspor .md</button>
+        </div>
+        <p class="export-name">Nama file: <code id="export-filename"></code></p>
+        <pre id="export-preview" class="preview" hidden tabindex="0" aria-label="Pratinjau isi ekspor"></pre>
+      </section>
+    </main>
+
+    <aside class="verdict-panel" aria-labelledby="verdict-heading">
+      <div class="verdict-inner">
+        <h2 id="verdict-heading" class="visually-hidden">Keputusan</h2>
+        <div id="verdict" class="verdict not-ready" role="status" aria-live="polite">
+          <span class="verdict-label">NOT READY</span>
+          <span class="verdict-sub" id="verdict-sub"></span>
+        </div>
+        <ul class="summary" id="summary"></ul>
+        <h3 class="blockers-heading">Blocker</h3>
+        <ol class="blockers" id="blockers"></ol>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Pemeriksaan bersifat heuristik dan <strong>bukan jaminan</strong> laporan diterima. Tidak ada pengiriman otomatis. Lisensi MIT.</p>
+    </div>
+  </footer>
+</body>
+</html>

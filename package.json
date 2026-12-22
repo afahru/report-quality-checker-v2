@@ -1,0 +1,13 @@
+{
+  "name": "report-quality-checker-v2",
+  "version": "2.0.0",
+  "description": "Pemeriksa kualitas draf laporan bug bounty: lokal, offline, tanpa dependensi.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
